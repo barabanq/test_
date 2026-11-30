@@ -1,0 +1,5 @@
+.env
+service/vendor/
+service/node_modules/
+service/storage/logs/*.log
+service/database/*.sqlite

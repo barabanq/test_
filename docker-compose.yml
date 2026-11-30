@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: daily_pass
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: secret
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d daily_pass"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  platform-mock:
+    build: ./platform-mock
+    ports:
+      - "8082:8081"
+    environment:
+      SERVICE_BASE_URL: http://service:8080
+
+  service:
+    build: ./service
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      platform-mock:
+        condition: service_started
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: daily_pass
+      DB_USERNAME: app
+      DB_PASSWORD: secret
+      CARRIER_BASE_URL: http://platform-mock:8081
+      CARRIER_APP_ID: ${CARRIER_APP_ID:-APP_000123}
+      CARRIER_PASSWORD: ${CARRIER_PASSWORD:-super_secret_pass}
+      CARRIER_DAILY_AMOUNT: "5.00"
+      CARRIER_CURRENCY: "XTS"
+      CARRIER_SHORTCODE: "1234"
